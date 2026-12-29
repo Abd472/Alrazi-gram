@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Alrazigram</title>
   <style>
-    /* Light Mode (White & Red) */
     :root {
       --bg: #f9fafb;
       --card: #ffffff;
@@ -23,7 +22,6 @@
       --msg-err-text: #991b1b;
     }
 
-    /* Dark Mode (Dark & Red) */
     body.dark {
       --bg: #0f0f10;
       --card: #18181b;
@@ -46,8 +44,9 @@
     h1, h2, h3 { margin: 0 0 12px; }
     .brand { color: var(--accent); font-weight: 800; letter-spacing: -0.5px; }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
-    input, select, button { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; }
-    input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    input, textarea, button { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; }
+    textarea { min-height: 78px; resize: vertical; }
+    input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
     button { background: var(--accent); color: #ffffff; font-weight: 700; border: none; cursor: pointer; }
     button:hover { background: var(--accent-hover); }
     button.ok { background: var(--ok); color: #ffffff; }
@@ -60,10 +59,34 @@
     .msg.show { display: block; }
     .msg.ok { background: var(--msg-ok-bg); color: var(--msg-ok-text); }
     .msg.err { background: var(--msg-err-bg); color: var(--msg-err-text); }
-    .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface); margin-bottom: 8px; flex-wrap: wrap; border: 1px solid var(--border); }
+    .item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface); margin-bottom: 10px; flex-wrap: wrap; border: 1px solid var(--border); }
+    .post-media { margin-top: 8px; max-width: 100%; max-height: 360px; border-radius: 10px; object-fit: cover; display: block; }
     .muted { color: var(--muted); font-size: 13px; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
     .hide { display: none; }
+
+    /* Stories bar */
+    .stories-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+    .story-chip { flex: 0 0 auto; width: 82px; text-align: center; cursor: pointer; }
+    .story-ring {
+      width: 68px; height: 68px; margin: 0 auto 6px; border-radius: 50%;
+      padding: 3px; background: linear-gradient(135deg, #ef4444, #f97316);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-ring.add { background: var(--surface); border: 2px dashed var(--accent); padding: 0; color: var(--accent); font-size: 26px; font-weight: 700; }
+    .story-inner {
+      width: 100%; height: 100%; border-radius: 50%; background: var(--card);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); overflow: hidden;
+    }
+    .story-inner img { width: 100%; height: 100%; object-fit: cover; }
+    .story-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Story Modal */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal.hide { display: none; }
+    .modal-box { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .story-preview { margin: 12px 0; padding: 18px; border-radius: 12px; background: var(--surface); text-align: center; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+    .story-preview img { max-width: 100%; max-height: 260px; border-radius: 10px; }
   </style>
 </head>
 <body>
@@ -100,7 +123,7 @@
         <div class="row">
           <input id="regName" placeholder="Full Name" required />
           <input id="regFaculty" placeholder="Faculty (e.g., IT)" required />
-          <input id="regBatch" placeholder="Batch Year (e.g., 2026)" required />
+          <input id="regBatch" placeholder="Batch Year (e.g., 15)" required />
         </div>
         <div class="row">
           <input id="regEmail" type="email" placeholder="Email Address" required />
@@ -117,9 +140,26 @@
         <p class="muted">Your request has been sent to your batch representative. Once approved, your username will be activated and you can sign in directly.</p>
       </div>
 
-      <div class="card" id="mainFeed">
+      <!-- Stories Section -->
+      <div class="card hide" id="storiesSection">
+        <h2>Stories (24h)</h2>
+        <div class="stories-row" id="storiesList"></div>
+      </div>
+
+      <!-- Feed & Posts Section -->
+      <div class="card hide" id="mainFeed">
         <h2>Feed</h2>
         <p class="muted" id="profileSummary"></p>
+
+        <form id="postForm" style="margin-bottom:14px;">
+          <textarea id="postText" placeholder="Share something with your batch..." required></textarea>
+          <div class="row" style="margin-top:8px;">
+            <input id="postImageUrl" type="url" placeholder="Optional image URL (https://...)" />
+            <button type="submit">Publish Post</button>
+          </div>
+        </form>
+
+        <div id="postsList"></div>
       </div>
 
       <!-- Rep / Admin Panel -->
@@ -147,6 +187,38 @@
     </div>
   </div>
 
+  <!-- Add Story Modal -->
+  <div class="modal hide" id="addStoryModal">
+    <div class="modal-box">
+      <h3>Add Story (24h)</h3>
+      <form id="storyForm">
+        <textarea id="storyText" placeholder="Short update or note..." required></textarea>
+        <div style="margin-top:8px;">
+          <input id="storyImageUrl" type="url" placeholder="Optional image URL (https://...)" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="submit">Post Story</button>
+          <button type="button" class="ghost" id="closeAddStory">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Story Modal -->
+  <div class="modal hide" id="viewStoryModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong id="storyViewerAuthor"></strong>
+          <div class="muted" id="storyViewerMeta"></div>
+        </div>
+        <button class="ghost" id="closeViewStory" style="width:auto;">Close</button>
+      </div>
+      <div class="story-preview" id="storyViewerContent"></div>
+      <div id="storyViewerActions"></div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import {
@@ -154,8 +226,8 @@
       signOut, onAuthStateChanged, updatePassword
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import {
-      getFirestore, doc, setDoc, getDoc, updateDoc, collection,
-      query, where, getDocs, runTransaction, serverTimestamp
+      getFirestore, doc, setDoc, getDoc, updateDoc, addDoc, deleteDoc,
+      collection, query, where, orderBy, getDocs, runTransaction, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -172,7 +244,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Dark / Light Mode toggle
+    // Theme toggle
     const themeBtn = document.getElementById("themeBtn");
     const applyTheme = (mode) => {
       if (mode === "dark") {
@@ -185,10 +257,7 @@
       localStorage.setItem("alrazigram-theme", mode);
     };
     applyTheme(localStorage.getItem("alrazigram-theme") || "light");
-    themeBtn.onclick = () => {
-      const next = document.body.classList.contains("dark") ? "light" : "dark";
-      applyTheme(next);
-    };
+    themeBtn.onclick = () => applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
 
     const msgBox = document.getElementById("msgBox");
     const showMsg = (text, ok = true) => {
@@ -197,34 +266,29 @@
     };
 
     const cleanUsername = (u) => u.trim().toLowerCase().replace(/[^a-z0-9._]/g, "");
+    const escapeHtml = (s = "") => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
-    // Tabs switching
+    // Auth tabs
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
     const tabLogin = document.getElementById("tabLogin");
     const tabRegister = document.getElementById("tabRegister");
-
     tabLogin.onclick = () => {
-      loginForm.classList.remove("hide");
-      registerForm.classList.add("hide");
-      tabLogin.classList.remove("ghost");
-      tabRegister.classList.add("ghost");
+      loginForm.classList.remove("hide"); registerForm.classList.add("hide");
+      tabLogin.classList.remove("ghost"); tabRegister.classList.add("ghost");
     };
     tabRegister.onclick = () => {
-      registerForm.classList.remove("hide");
-      loginForm.classList.add("hide");
-      tabRegister.classList.remove("ghost");
-      tabLogin.classList.add("ghost");
+      registerForm.classList.remove("hide"); loginForm.classList.add("hide");
+      tabRegister.classList.remove("ghost"); tabLogin.classList.add("ghost");
     };
 
-    // Register new student (pending)
+    // Register
     registerForm.onsubmit = async (e) => {
       e.preventDefault();
       try {
         const email = document.getElementById("regEmail").value.trim().toLowerCase();
         const password = document.getElementById("regPassword").value;
         const cred = await createUserWithEmailAndPassword(auth, email, password);
-
         await setDoc(doc(db, "profiles", cred.user.uid), {
           uid: cred.user.uid,
           fullName: document.getElementById("regName").value.trim(),
@@ -236,14 +300,14 @@
           status: "pending",
           createdAt: serverTimestamp()
         });
-        showMsg("Request submitted successfully. Please wait for your batch rep to approve it.");
+        showMsg("Request submitted. Please wait for your batch rep to approve it.");
         registerForm.reset();
       } catch (err) {
         showMsg(err.message, false);
       }
     };
 
-    // Sign in with username + password
+    // Login by username
     loginForm.onsubmit = async (e) => {
       e.preventDefault();
       try {
@@ -251,7 +315,6 @@
         const password = document.getElementById("loginPassword").value;
         const mapSnap = await getDoc(doc(db, "usernames", uname));
         if (!mapSnap.exists()) throw new Error("Username not found.");
-
         const { email, uid } = mapSnap.data();
         const profSnap = await getDoc(doc(db, "profiles", uid));
         if (!profSnap.exists() || profSnap.data().status !== "approved") {
@@ -268,30 +331,169 @@
     // Reserve unique username
     async function reserveUsername(uid, email, desired) {
       const uname = cleanUsername(desired);
-      if (uname.length < 3) throw new Error("Username must be at least 3 characters long.");
-
+      if (uname.length < 3) throw new Error("Username must be at least 3 characters.");
       await runTransaction(db, async (tx) => {
         const userRef = doc(db, "usernames", uname);
         const profRef = doc(db, "profiles", uid);
         const userSnap = await tx.get(userRef);
         const profSnap = await tx.get(profRef);
-
         if (userSnap.exists() && userSnap.data().uid !== uid) {
           throw new Error("That username is already taken.");
         }
-
         const oldUsername = profSnap.data()?.username;
         if (oldUsername && oldUsername !== uname) {
           tx.delete(doc(db, "usernames", oldUsername));
         }
-
         tx.set(userRef, { uid, email });
         tx.update(profRef, { username: uname, status: "approved" });
       });
       return uname;
     }
 
-    // Load pending requests for Rep or Super Admin
+    // Stories
+    const addStoryModal = document.getElementById("addStoryModal");
+    const viewStoryModal = document.getElementById("viewStoryModal");
+    document.getElementById("closeAddStory").onclick = () => addStoryModal.classList.add("hide");
+    document.getElementById("closeViewStory").onclick = () => viewStoryModal.classList.add("hide");
+
+    async function loadStories() {
+      const list = document.getElementById("storiesList");
+      list.innerHTML = "";
+
+      const addChip = document.createElement("div");
+      addChip.className = "story-chip";
+      addChip.innerHTML = `<div class="story-ring add">+</div><div class="story-name">Add Story</div>`;
+      addChip.onclick = () => addStoryModal.classList.remove("hide");
+      list.appendChild(addChip);
+
+      const q = query(collection(db, "stories"), orderBy("createdAt", "desc"));
+      const snaps = await getDocs(q);
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+
+      snaps.forEach((docSnap) => {
+        const s = docSnap.data();
+        const createdMs = s.createdAt?.toMillis ? s.createdAt.toMillis() : now;
+        if (now - createdMs > dayMs) return;
+
+        const chip = document.createElement("div");
+        chip.className = "story-chip";
+        const avatarContent = s.imageUrl
+          ? `<img src="${escapeHtml(s.imageUrl)}" alt="story" />`
+          : escapeHtml((s.username || "S").slice(0, 2).toUpperCase());
+        chip.innerHTML = `
+          <div class="story-ring"><div class="story-inner">${avatarContent}</div></div>
+          <div class="story-name">@${escapeHtml(s.username || "student")}</div>
+        `;
+        chip.onclick = () => {
+          document.getElementById("storyViewerAuthor").textContent = `@${s.username || "student"}`;
+          document.getElementById("storyViewerMeta").textContent = `${s.faculty || ""} - Batch ${s.batchYear || ""}`;
+          document.getElementById("storyViewerContent").innerHTML = `
+            ${s.imageUrl ? `<img src="${escapeHtml(s.imageUrl)}" alt="story" />` : ""}
+            <div>${escapeHtml(s.text || "")}</div>
+          `;
+          const actions = document.getElementById("storyViewerActions");
+          actions.innerHTML = "";
+          const canDelete = currentUser && (s.uid === currentUser.uid || currentProfile?.role === "super_admin");
+          if (canDelete) {
+            const del = document.createElement("button");
+            del.className = "bad";
+            del.textContent = "Delete Story";
+            del.onclick = async () => {
+              await deleteDoc(doc(db, "stories", docSnap.id));
+              viewStoryModal.classList.add("hide");
+              showMsg("Story deleted.");
+              loadStories();
+            };
+            actions.appendChild(del);
+          }
+          viewStoryModal.classList.remove("hide");
+        };
+        list.appendChild(chip);
+      });
+    }
+
+    document.getElementById("storyForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!currentProfile || currentProfile.status !== "approved") return;
+      try {
+        await addDoc(collection(db, "stories"), {
+          uid: currentUser.uid,
+          username: currentProfile.username || "student",
+          faculty: currentProfile.faculty,
+          batchYear: currentProfile.batchYear,
+          text: document.getElementById("storyText").value.trim(),
+          imageUrl: document.getElementById("storyImageUrl").value.trim() || null,
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("storyForm").reset();
+        addStoryModal.classList.add("hide");
+        showMsg("Story published.");
+        loadStories();
+      } catch (err) {
+        showMsg(err.message, false);
+      }
+    };
+
+    // Posts
+    async function loadPosts() {
+      const list = document.getElementById("postsList");
+      list.innerHTML = "";
+      const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+      const snaps = await getDocs(q);
+      if (snaps.empty) {
+        list.innerHTML = `<div class="muted">No posts yet. Be the first to post!</div>`;
+        return;
+      }
+      snaps.forEach((docSnap) => {
+        const p = docSnap.data();
+        const div = document.createElement("div");
+        div.className = "item";
+        const canDelete = currentUser && (p.uid === currentUser.uid || currentProfile?.role === "super_admin");
+        div.innerHTML = `
+          <div style="flex:1;min-width:220px;">
+            <strong>@${escapeHtml(p.username || "student")}</strong>
+            <span class="muted">(${escapeHtml(p.faculty || "")} - Batch ${escapeHtml(p.batchYear || "")})</span>
+            <div style="margin-top:6px;white-space:pre-wrap;">${escapeHtml(p.text || "")}</div>
+            ${p.imageUrl ? `<img class="post-media" src="${escapeHtml(p.imageUrl)}" alt="post image" />` : ""}
+          </div>
+          ${canDelete ? `<button class="bad del-btn" style="width:auto;">Delete</button>` : ""}
+        `;
+        if (canDelete) {
+          div.querySelector(".del-btn").onclick = async () => {
+            await deleteDoc(doc(db, "posts", docSnap.id));
+            showMsg("Post deleted.");
+            loadPosts();
+          };
+        }
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("postForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!currentProfile || currentProfile.status !== "approved") {
+        return showMsg("Only approved students can post.", false);
+      }
+      try {
+        await addDoc(collection(db, "posts"), {
+          uid: currentUser.uid,
+          username: currentProfile.username || "student",
+          faculty: currentProfile.faculty,
+          batchYear: currentProfile.batchYear,
+          text: document.getElementById("postText").value.trim(),
+          imageUrl: document.getElementById("postImageUrl").value.trim() || null,
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("postForm").reset();
+        showMsg("Post published.");
+        loadPosts();
+      } catch (err) {
+        showMsg(err.message, false);
+      }
+    };
+
+    // Pending approval panel
     async function loadPendingForRep(me) {
       const list = document.getElementById("pendingList");
       list.innerHTML = "";
@@ -303,21 +505,19 @@
             where("faculty", "==", me.faculty),
             where("batchYear", "==", me.batchYear)
           );
-
       const snaps = await getDocs(q);
       if (snaps.empty) {
         list.innerHTML = `<div class="muted">No pending requests for your batch.</div>`;
         return;
       }
-
       snaps.forEach((docSnap) => {
         const p = docSnap.data();
         const div = document.createElement("div");
         div.className = "item";
         div.innerHTML = `
           <div>
-            <strong>${p.fullName}</strong>
-            <div class="muted">${p.faculty} - Batch ${p.batchYear} | ${p.email}</div>
+            <strong>${escapeHtml(p.fullName)}</strong>
+            <div class="muted">${escapeHtml(p.faculty)} - Batch ${escapeHtml(p.batchYear)} | ${escapeHtml(p.email)}</div>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="ok" style="width:auto;">Approve</button>
@@ -325,25 +525,21 @@
           </div>
         `;
         const [btnOk, btnBad] = div.querySelectorAll("button");
-
         btnOk.onclick = async () => {
           try {
             const base = (p.fullName.split(" ")[0] || "student").toLowerCase().replace(/[^a-z0-9]/g, "") || "student";
-            const suggested = `${base}${Math.floor(100 + Math.random() * 900)}`;
-            const uname = await reserveUsername(p.uid, p.email, suggested);
+            const uname = await reserveUsername(p.uid, p.email, `${base}${Math.floor(100 + Math.random() * 900)}`);
             showMsg(`Approved ${p.fullName} with username: ${uname}`);
             loadPendingForRep(me);
           } catch (err) {
             showMsg(err.message, false);
           }
         };
-
         btnBad.onclick = async () => {
           await updateDoc(doc(db, "profiles", p.uid), { status: "rejected" });
           showMsg(`Rejected request from ${p.fullName}`);
           loadPendingForRep(me);
         };
-
         list.appendChild(div);
       });
     }
@@ -357,6 +553,7 @@
       const appCard = document.getElementById("appCard");
       const logoutBtn = document.getElementById("logoutBtn");
       const pendingNotice = document.getElementById("pendingNotice");
+      const storiesSection = document.getElementById("storiesSection");
       const mainFeed = document.getElementById("mainFeed");
       const repPanel = document.getElementById("repPanel");
 
@@ -379,12 +576,16 @@
 
       if (currentProfile.status !== "approved") {
         pendingNotice.classList.remove("hide");
+        storiesSection.classList.add("hide");
         mainFeed.classList.add("hide");
       } else {
         pendingNotice.classList.add("hide");
+        storiesSection.classList.remove("hide");
         mainFeed.classList.remove("hide");
         document.getElementById("profileSummary").textContent =
           `Username: ${currentProfile.username || "Not set"} | Faculty: ${currentProfile.faculty} | Batch: ${currentProfile.batchYear}`;
+        loadStories();
+        loadPosts();
       }
 
       if ((currentProfile.role === "rep" || currentProfile.role === "super_admin") && currentProfile.status === "approved") {
@@ -395,15 +596,12 @@
       }
     });
 
-    // Change username
+    // Settings
     document.getElementById("usernameForm").onsubmit = async (e) => {
       e.preventDefault();
       try {
-        const uname = await reserveUsername(
-          currentUser.uid,
-          currentProfile.email,
-          document.getElementById("newUsername").value
-        );
+        const uname = await reserveUsername(currentUser.uid, currentProfile.email, document.getElementById("newUsername").value);
+        currentProfile.username = uname;
         showMsg(`Username updated to: ${uname}`);
         document.getElementById("profileSummary").textContent =
           `Username: ${uname} | Faculty: ${currentProfile.faculty} | Batch: ${currentProfile.batchYear}`;
@@ -413,7 +611,6 @@
       }
     };
 
-    // Change password
     document.getElementById("passwordForm").onsubmit = async (e) => {
       e.preventDefault();
       try {
