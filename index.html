@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alrazigram</title>
+  <style>
+    /* Light Mode (White & Red) */
+    :root {
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --surface: #f3f4f6;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --ok: #16a34a;
+      --bad: #dc2626;
+      --msg-ok-bg: #dcfce7;
+      --msg-ok-text: #166534;
+      --msg-err-bg: #fee2e2;
+      --msg-err-text: #991b1b;
+    }
+
+    /* Dark Mode (Dark & Red) */
+    body.dark {
+      --bg: #0f0f10;
+      --card: #18181b;
+      --surface: #27272a;
+      --text: #f9fafb;
+      --muted: #a1a1aa;
+      --border: #3f3f46;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --msg-ok-bg: #14532d;
+      --msg-ok-text: #dcfce7;
+      --msg-err-bg: #7f1d1d;
+      --msg-err-text: #fee2e2;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    h1, h2, h3 { margin: 0 0 12px; }
+    .brand { color: var(--accent); font-weight: 800; letter-spacing: -0.5px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    input, select, button { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; }
+    input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button { background: var(--accent); color: #ffffff; font-weight: 700; border: none; cursor: pointer; }
+    button:hover { background: var(--accent-hover); }
+    button.ok { background: var(--ok); color: #ffffff; }
+    button.bad { background: var(--bad); color: #ffffff; }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.ghost:hover { background: var(--surface); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tabs button { width: auto; }
+    .msg { padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; display: none; font-weight: 500; }
+    .msg.show { display: block; }
+    .msg.ok { background: var(--msg-ok-bg); color: var(--msg-ok-text); }
+    .msg.err { background: var(--msg-err-bg); color: var(--msg-err-text); }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface); margin-bottom: 8px; flex-wrap: wrap; border: 1px solid var(--border); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .hide { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h1 class="brand">Alrazigram</h1>
+        <div class="muted" id="sessionInfo">Not signed in</div>
+      </div>
+      <div class="header-actions">
+        <button class="ghost" id="themeBtn" style="width:auto;">🌙 Dark Mode</button>
+        <button class="ghost hide" id="logoutBtn" style="width:auto;">Log Out</button>
+      </div>
+    </div>
+
+    <div id="msgBox" class="msg"></div>
+
+    <!-- Auth Screen -->
+    <div class="card" id="authCard">
+      <div class="tabs">
+        <button id="tabLogin">Sign In</button>
+        <button class="ghost" id="tabRegister">New Student Request</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="row">
+          <input id="loginUsername" placeholder="Username" required />
+          <input id="loginPassword" type="password" placeholder="Password" required />
+        </div>
+        <button type="submit">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="hide">
+        <div class="row">
+          <input id="regName" placeholder="Full Name" required />
+          <input id="regFaculty" placeholder="Faculty (e.g., IT)" required />
+          <input id="regBatch" placeholder="Batch Year (e.g., 2026)" required />
+        </div>
+        <div class="row">
+          <input id="regEmail" type="email" placeholder="Email Address" required />
+          <input id="regPassword" type="password" placeholder="Password (6+ characters)" minlength="6" required />
+        </div>
+        <button type="submit">Submit Join Request</button>
+      </form>
+    </div>
+
+    <!-- Main App Screen -->
+    <div id="appCard" class="hide">
+      <div class="card hide" id="pendingNotice">
+        <h2>Account Pending Approval</h2>
+        <p class="muted">Your request has been sent to your batch representative. Once approved, your username will be activated and you can sign in directly.</p>
+      </div>
+
+      <div class="card" id="mainFeed">
+        <h2>Feed</h2>
+        <p class="muted" id="profileSummary"></p>
+      </div>
+
+      <!-- Rep / Admin Panel -->
+      <div class="card hide" id="repPanel">
+        <h2>Batch Approval Panel</h2>
+        <div id="pendingList"></div>
+      </div>
+
+      <!-- Account Settings -->
+      <div class="card">
+        <h2>Account Settings</h2>
+        <form id="usernameForm" style="margin-bottom:12px;">
+          <div class="row">
+            <input id="newUsername" placeholder="New username (letters, numbers, . or _)" required />
+            <button type="submit">Change Username</button>
+          </div>
+        </form>
+        <form id="passwordForm">
+          <div class="row">
+            <input id="newPassword" type="password" placeholder="New password (6+ characters)" minlength="6" required />
+            <button type="submit">Change Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, updatePassword
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, collection,
+      query, where, getDocs, runTransaction, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUt9TGNfepsauxIs7pcuf0U_VC2KNHwKE",
+      authDomain: "alrazi-gram.firebaseapp.com",
+      projectId: "alrazi-gram",
+      storageBucket: "alrazi-gram.firebasestorage.app",
+      messagingSenderId: "185313001048",
+      appId: "1:185313001048:web:8b491f6da1d96bb19a942d",
+      measurementId: "G-T0V911F21G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Dark / Light Mode toggle
+    const themeBtn = document.getElementById("themeBtn");
+    const applyTheme = (mode) => {
+      if (mode === "dark") {
+        document.body.classList.add("dark");
+        themeBtn.textContent = "☀️ Light Mode";
+      } else {
+        document.body.classList.remove("dark");
+        themeBtn.textContent = "🌙 Dark Mode";
+      }
+      localStorage.setItem("alrazigram-theme", mode);
+    };
+    applyTheme(localStorage.getItem("alrazigram-theme") || "light");
+    themeBtn.onclick = () => {
+      const next = document.body.classList.contains("dark") ? "light" : "dark";
+      applyTheme(next);
+    };
+
+    const msgBox = document.getElementById("msgBox");
+    const showMsg = (text, ok = true) => {
+      msgBox.textContent = text;
+      msgBox.className = `msg show ${ok ? "ok" : "err"}`;
+    };
+
+    const cleanUsername = (u) => u.trim().toLowerCase().replace(/[^a-z0-9._]/g, "");
+
+    // Tabs switching
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+
+    tabLogin.onclick = () => {
+      loginForm.classList.remove("hide");
+      registerForm.classList.add("hide");
+      tabLogin.classList.remove("ghost");
+      tabRegister.classList.add("ghost");
+    };
+    tabRegister.onclick = () => {
+      registerForm.classList.remove("hide");
+      loginForm.classList.add("hide");
+      tabRegister.classList.remove("ghost");
+      tabLogin.classList.add("ghost");
+    };
+
+    // Register new student (pending)
+    registerForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        const password = document.getElementById("regPassword").value;
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+
+        await setDoc(doc(db, "profiles", cred.user.uid), {
+          uid: cred.user.uid,
+          fullName: document.getElementById("regName").value.trim(),
+          faculty: document.getElementById("regFaculty").value.trim(),
+          batchYear: document.getElementById("regBatch").value.trim(),
+          email,
+          username: null,
+          role: "student",
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+        showMsg("Request submitted successfully. Please wait for your batch rep to approve it.");
+        registerForm.reset();
+      } catch (err) {
+        showMsg(err.message, false);
+      }
+    };
+
+    // Sign in with username + password
+    loginForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const uname = cleanUsername(document.getElementById("loginUsername").value);
+        const password = document.getElementById("loginPassword").value;
+        const mapSnap = await getDoc(doc(db, "usernames", uname));
+        if (!mapSnap.exists()) throw new Error("Username not found.");
+
+        const { email, uid } = mapSnap.data();
+        const profSnap = await getDoc(doc(db, "profiles", uid));
+        if (!profSnap.exists() || profSnap.data().status !== "approved") {
+          throw new Error("Your account has not been approved yet.");
+        }
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        showMsg(err.message, false);
+      }
+    };
+
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    // Reserve unique username
+    async function reserveUsername(uid, email, desired) {
+      const uname = cleanUsername(desired);
+      if (uname.length < 3) throw new Error("Username must be at least 3 characters long.");
+
+      await runTransaction(db, async (tx) => {
+        const userRef = doc(db, "usernames", uname);
+        const profRef = doc(db, "profiles", uid);
+        const userSnap = await tx.get(userRef);
+        const profSnap = await tx.get(profRef);
+
+        if (userSnap.exists() && userSnap.data().uid !== uid) {
+          throw new Error("That username is already taken.");
+        }
+
+        const oldUsername = profSnap.data()?.username;
+        if (oldUsername && oldUsername !== uname) {
+          tx.delete(doc(db, "usernames", oldUsername));
+        }
+
+        tx.set(userRef, { uid, email });
+        tx.update(profRef, { username: uname, status: "approved" });
+      });
+      return uname;
+    }
+
+    // Load pending requests for Rep or Super Admin
+    async function loadPendingForRep(me) {
+      const list = document.getElementById("pendingList");
+      list.innerHTML = "";
+      const q = me.role === "super_admin"
+        ? query(collection(db, "profiles"), where("status", "==", "pending"))
+        : query(
+            collection(db, "profiles"),
+            where("status", "==", "pending"),
+            where("faculty", "==", me.faculty),
+            where("batchYear", "==", me.batchYear)
+          );
+
+      const snaps = await getDocs(q);
+      if (snaps.empty) {
+        list.innerHTML = `<div class="muted">No pending requests for your batch.</div>`;
+        return;
+      }
+
+      snaps.forEach((docSnap) => {
+        const p = docSnap.data();
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div>
+            <strong>${p.fullName}</strong>
+            <div class="muted">${p.faculty} - Batch ${p.batchYear} | ${p.email}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="ok" style="width:auto;">Approve</button>
+            <button class="bad" style="width:auto;">Reject</button>
+          </div>
+        `;
+        const [btnOk, btnBad] = div.querySelectorAll("button");
+
+        btnOk.onclick = async () => {
+          try {
+            const base = (p.fullName.split(" ")[0] || "student").toLowerCase().replace(/[^a-z0-9]/g, "") || "student";
+            const suggested = `${base}${Math.floor(100 + Math.random() * 900)}`;
+            const uname = await reserveUsername(p.uid, p.email, suggested);
+            showMsg(`Approved ${p.fullName} with username: ${uname}`);
+            loadPendingForRep(me);
+          } catch (err) {
+            showMsg(err.message, false);
+          }
+        };
+
+        btnBad.onclick = async () => {
+          await updateDoc(doc(db, "profiles", p.uid), { status: "rejected" });
+          showMsg(`Rejected request from ${p.fullName}`);
+          loadPendingForRep(me);
+        };
+
+        list.appendChild(div);
+      });
+    }
+
+    let currentUser = null;
+    let currentProfile = null;
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      const authCard = document.getElementById("authCard");
+      const appCard = document.getElementById("appCard");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const pendingNotice = document.getElementById("pendingNotice");
+      const mainFeed = document.getElementById("mainFeed");
+      const repPanel = document.getElementById("repPanel");
+
+      if (!user) {
+        authCard.classList.remove("hide");
+        appCard.classList.add("hide");
+        logoutBtn.classList.add("hide");
+        document.getElementById("sessionInfo").textContent = "Not signed in";
+        return;
+      }
+
+      const snap = await getDoc(doc(db, "profiles", user.uid));
+      currentProfile = snap.data();
+      authCard.classList.add("hide");
+      appCard.classList.remove("hide");
+      logoutBtn.classList.remove("hide");
+
+      document.getElementById("sessionInfo").textContent =
+        `${currentProfile.fullName} (${currentProfile.role}) - ${currentProfile.status}`;
+
+      if (currentProfile.status !== "approved") {
+        pendingNotice.classList.remove("hide");
+        mainFeed.classList.add("hide");
+      } else {
+        pendingNotice.classList.add("hide");
+        mainFeed.classList.remove("hide");
+        document.getElementById("profileSummary").textContent =
+          `Username: ${currentProfile.username || "Not set"} | Faculty: ${currentProfile.faculty} | Batch: ${currentProfile.batchYear}`;
+      }
+
+      if ((currentProfile.role === "rep" || currentProfile.role === "super_admin") && currentProfile.status === "approved") {
+        repPanel.classList.remove("hide");
+        loadPendingForRep(currentProfile);
+      } else {
+        repPanel.classList.add("hide");
+      }
+    });
+
+    // Change username
+    document.getElementById("usernameForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const uname = await reserveUsername(
+          currentUser.uid,
+          currentProfile.email,
+          document.getElementById("newUsername").value
+        );
+        showMsg(`Username updated to: ${uname}`);
+        document.getElementById("profileSummary").textContent =
+          `Username: ${uname} | Faculty: ${currentProfile.faculty} | Batch: ${currentProfile.batchYear}`;
+        document.getElementById("usernameForm").reset();
+      } catch (err) {
+        showMsg(err.message, false);
+      }
+    };
+
+    // Change password
+    document.getElementById("passwordForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await updatePassword(currentUser, document.getElementById("newPassword").value);
+        showMsg("Password updated successfully.");
+        document.getElementById("passwordForm").reset();
+      } catch (err) {
+        showMsg(err.message, false);
+      }
+    };
+  </script>
+</body>
+</html>
